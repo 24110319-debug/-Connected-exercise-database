@@ -1,0 +1,4 @@
+/target/
+/.vscode/
+*.class
+/Web Pages/META-INF/context.xml
