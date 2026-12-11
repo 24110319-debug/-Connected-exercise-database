@@ -83,6 +83,7 @@ public class ConnectionPool {
 
     public Connection getConnection() {
         if (envJdbcUrl != null) {
+            lastError = null;
             try {
                 return DriverManager.getConnection(envJdbcUrl, envUser, envPassword);
             } catch (SQLException e) {
@@ -95,6 +96,7 @@ public class ConnectionPool {
             System.err.println("PostgreSQL data source is not initialized.");
             return null;
         }
+        lastError = null;
         try {
             return dataSource.getConnection();
         } catch (SQLException e) {
@@ -102,6 +104,10 @@ public class ConnectionPool {
             System.err.println("Cannot connect to PostgreSQL: " + e);
             return null;
         }
+    }
+
+    public String getLastError() {
+        return lastError != null ? lastError.getMessage() : null;
     }
 
     public void freeConnection(Connection c) {

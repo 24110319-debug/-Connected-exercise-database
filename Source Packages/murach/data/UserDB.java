@@ -7,14 +7,23 @@ import java.sql.SQLException;
 import murach.business.User;
 
 public class UserDB {
+    private static String lastError = null;
+
+    public static String getLastError() {
+        return lastError;
+    }
 
     public static int insert(User user) {
+        lastError = null;
         ConnectionPool pool = ConnectionPool.getInstance();
         Connection connection = pool.getConnection();
         PreparedStatement ps = null;
 
         if (connection == null) {
-            System.err.println("Cannot execute database insert: PostgreSQL connection is unavailable.");
+            lastError = pool.getLastError() != null
+                    ? pool.getLastError()
+                    : "PostgreSQL connection is unavailable.";
+            System.err.println("Cannot execute database insert: " + lastError);
             return 0;
         }
 
@@ -27,6 +36,7 @@ public class UserDB {
             ps.setString(3, user.getLastName());
             return ps.executeUpdate();
         } catch (SQLException e) {
+            lastError = e.getMessage();
             System.out.println(e);
             return 0;
         } finally {
@@ -36,13 +46,17 @@ public class UserDB {
     }
 
     public static boolean emailExists(String email) {
+        lastError = null;
         ConnectionPool pool = ConnectionPool.getInstance();
         Connection connection = pool.getConnection();
         PreparedStatement ps = null;
         ResultSet rs = null;
 
         if (connection == null) {
-            System.err.println("Cannot check email: PostgreSQL connection is unavailable.");
+            lastError = pool.getLastError() != null
+                    ? pool.getLastError()
+                    : "PostgreSQL connection is unavailable.";
+            System.err.println("Cannot check email: " + lastError);
             return false;
         }
 
@@ -53,6 +67,7 @@ public class UserDB {
             rs = ps.executeQuery();
             return rs.next();
         } catch (SQLException e) {
+            lastError = e.getMessage();
             System.out.println(e);
             return false;
         } finally {

@@ -38,10 +38,19 @@ public class EmailListServlet extends HttpServlet {
                 message = "This email address already exists.<br>"
                         + "Please enter another email address.";
                 url = "/index.jsp";
+            } else if (UserDB.getLastError() != null) {
+                message = "Database error: " + UserDB.getLastError();
+                url = "/index.jsp";
             } else {
-                message = "";
-                UserDB.insert(user);
-                url = "/thanks.jsp";
+                int rows = UserDB.insert(user);
+                if (rows == 0 || UserDB.getLastError() != null) {
+                    message = "Database error: "
+                            + (UserDB.getLastError() != null ? UserDB.getLastError() : "Could not save user.");
+                    url = "/index.jsp";
+                } else {
+                    message = "";
+                    url = "/thanks.jsp";
+                }
             }
 
             request.setAttribute("user", user);
