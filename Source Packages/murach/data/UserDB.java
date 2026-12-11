@@ -4,13 +4,35 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import murach.business.User;
 
 public class UserDB {
     private static String lastError = null;
+    private static volatile boolean tableInitialized = false;
 
     public static String getLastError() {
         return lastError;
+    }
+
+    private static void ensureUserTable(Connection connection) throws SQLException {
+        if (tableInitialized) {
+            return;
+        }
+        synchronized (UserDB.class) {
+            if (tableInitialized) {
+                return;
+            }
+            String createSql = "CREATE TABLE IF NOT EXISTS \"User\" ("
+                    + "UserID SERIAL PRIMARY KEY, "
+                    + "Email VARCHAR(50) NOT NULL UNIQUE, "
+                    + "FirstName VARCHAR(50) NOT NULL, "
+                    + "LastName VARCHAR(50) NOT NULL)";
+            try (Statement stmt = connection.createStatement()) {
+                stmt.execute(createSql);
+                tableInitialized = true;
+            }
+        }
     }
 
     public static int insert(User user) {
@@ -30,6 +52,7 @@ public class UserDB {
         String query = "INSERT INTO \"User\" (Email, FirstName, LastName) "
                      + "VALUES (?, ?, ?)";
         try {
+            ensureUserTable(connection);
             ps = connection.prepareStatement(query);
             ps.setString(1, user.getEmail());
             ps.setString(2, user.getFirstName());
@@ -62,6 +85,7 @@ public class UserDB {
 
         String query = "SELECT Email FROM \"User\" WHERE Email = ?";
         try {
+            ensureUserTable(connection);
             ps = connection.prepareStatement(query);
             ps.setString(1, email);
             rs = ps.executeQuery();
