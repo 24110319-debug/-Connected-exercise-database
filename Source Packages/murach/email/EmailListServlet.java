@@ -52,4 +52,10 @@ public class EmailListServlet extends HttpServlet {
                 .getRequestDispatcher(url)
                 .forward(request, response);
     }
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        doPost(request, response);
+    }
 }
