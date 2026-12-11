@@ -92,16 +92,29 @@ public class ConnectionPool {
                 return null;
             }
         }
-        if (dataSource == null) {
-            System.err.println("PostgreSQL data source is not initialized.");
+        if (System.getenv("RENDER") != null || System.getenv("RENDER_SERVICE_ID") != null) {
+            lastError = new SQLException("DATABASE_URL environment variable is not set on Render.");
+            System.err.println(lastError.getMessage());
             return null;
         }
-        lastError = null;
+        if (dataSource != null) {
+            lastError = null;
+            try {
+                return dataSource.getConnection();
+            } catch (SQLException e) {
+                lastError = e;
+                System.err.println("JNDI connection failed, trying direct local PostgreSQL fallback: " + e);
+            }
+        }
+        loadPostgresDriver();
         try {
-            return dataSource.getConnection();
+            Connection conn = DriverManager.getConnection(
+                    "jdbc:postgresql://localhost:5432/sqlgateway", "postgres", "12345");
+            lastError = null;
+            return conn;
         } catch (SQLException e) {
             lastError = e;
-            System.err.println("Cannot connect to PostgreSQL: " + e);
+            System.err.println("Cannot connect to local PostgreSQL: " + e);
             return null;
         }
     }
